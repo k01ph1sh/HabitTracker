@@ -232,7 +232,7 @@ try:
             case "log":
                 logHabit(userArgs, monthsMain)
             case "sum":
-                sumHabits(userArgs, monthsMain, scoreData)git
+                sumHabits(userArgs, monthsMain, scoreData)
             case "remove":
                 removeHabit(userArgs, monthsMain)
             case "reset":
