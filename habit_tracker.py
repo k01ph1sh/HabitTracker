@@ -6,12 +6,12 @@ from typing import Final
 import subprocess
 
 date_data = datetime.datetime.now()
-current_year = date_data.strftime("%Y")
+current_year: str = date_data.strftime("%Y")
 
 data_path = Path(Path.home()/"Habit-Tracker")
 
 try:
-    def gen_empty_data(data_type):
+    def gen_empty_data(data_type: str) -> dict:
         if data_type == "months":
             months_main ={
                 "JAN": [[] for i in range(31)],
@@ -32,9 +32,10 @@ try:
             score_data = {
 
             }
+            
             return score_data
     
-    def save_data(data, data_type="all"): 
+    def save_data(data: dict, data_type: str) -> None: 
         if data_type == "months":
             with open(habit_data_path, "w") as f:
                 json.dump(data, f, indent=4)
@@ -121,8 +122,9 @@ try:
                                     counts[habit] += 1 
                 return counts, period_score
 
+        
     #prints the month specified in terminal, or searches for one
-    
+
     def print_month(args, months):
         if not args or args[0].upper() not in months: 
             print("specification invalid, please use format: view month or use command \"help\" for more guidance")
@@ -176,7 +178,9 @@ try:
         except KeyError:
             print("Specifications not found, please use format >sum month/year; use command help for more info")
 
+        
     # removes a habit from the given date arguments
+
     def remove_habit(args, months):
         try:
             if args[1].lower().strip() != "today":
@@ -204,7 +208,7 @@ try:
             save_data("score")
     
     def modify_score_data(args: list, score_data: dict) -> None:
-        #try:
+        try:
             if args[0].lower() == "view":
                 for habit, assigned_score in score_data.items():
                     print(f"Habit: {habit}, Score: {assigned_score}")
@@ -215,11 +219,13 @@ try:
                 return
             else:
                 habit: str = args[0].upper()
-                new_score: str = args[1]
+                new_score: int = int(args[1])
                 score_data[habit] = new_score
                 return
-        #except IndexError:
-            #print("specifications not found, use format '>score habit points'")
+        except IndexError:
+            print("specifications not found, use format '>score habit points'")
+        except ValueError:
+            print("please enter a number for the new score value, use format '>score habit points")
 
     while True:
         user_input = input(">").lower().split()
