@@ -80,14 +80,18 @@ try:
     
     #prints help menu
     def print_help():
-        print("""\nPossible month values: jan, feb, mar, apr, may, jun, jul, aug, sep, oct, nov, dec.\n
-                COMMANDS\n
+        print("""
+                INFO:\n
+                Possible month values: jan, feb, mar, apr, may, jun, jul, aug, sep, oct, nov, dec.\n
+                COMMANDS:\n
                 view: used to print a specific month; USAGE: view MONTH\n
                 log: used to log a habit on a specific day; USAGE: log habit month day; can substitue month day with "today"\n
                 remove: used to remove a habit from a specific day; USAGE: remove habit month day; can substitute month day with "today" to use the current date\n
                 reset: will wipe all calendar data and quit the program; THERE IS NO WAY TO RECOVER LOST DATA; USAGE: reset\n
-                sum: will print a summary of the specified period; You can use a month name, 'month' to use the current month, year to summarize current whole year, or enter the 4 digit year to summarize a previous year; USAGE: sum period\n
-                score: allows you to perform various functions related to the scoring of habits; USAGE: 'score habit points' to edit the score with a given habit OR 'score view' to print all habits and associated scores.""")
+                sum: will print a summary of the specified period; You can use a month name, 'month' to use the current month,
+                     year to summarize current whole year, or enter the 4 digit year to summarize a previous year; USAGE: sum period\n
+                score: allows you to perform various functions related to the scoring of habits;
+                       USAGE: 'score habit points' to edit the score with a given habit OR 'score view' to print all habits and associated scores.""")
                 
     #takes an arguement and logs it on specific day
     def log_habit(args, months):
