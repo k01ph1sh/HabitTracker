@@ -11,6 +11,21 @@ current_year: str = date_data.strftime("%Y")
 data_path = Path(Path.home()/"Habit-Tracker")
 
 try:
+    def convert_datestring_dateobject(date_item: list or str, data_type_entered: str) -> str or list:
+        if data_type_entered == "date_string":
+            date_item.split("-") # [mm, dd, yyyy]
+            for index, item in enumerate(date_item):
+                date_item[index] = int(item)
+            new_dateobject = datetime.date(date_item[2], date_item[0], date_itme[1])
+            return new_dateobject
+
+        if data_type_entered == "date_object":
+            new_datestring = date_item.strftime("%m-%d-%Y")
+            return new_datestring
+
+    def print_strikethrough(message: str) -> None:
+        print(f"\033[9m{message}\033[0m")
+
     def gen_empty_data(data_type: str) -> dict:
         if data_type == "months":
             months_main ={
@@ -34,27 +49,50 @@ try:
             }
             
             return score_data
-    
+        if data_type == "to_do_daily":
+            to_do_daily_main = ["", []]
+            print("returning new to-do")
+            return to_do_daily_main
+        
+        if data_type == "to_do_schedule":
+            to_do_schedule_main = {}
+            print("returning new schedule data")
+            return to_do_schedule_main
+
     def save_data(data: dict, data_type: str) -> None: 
         if data_type == "months":
             with open(habit_data_path, "w") as f:
                 json.dump(data, f, indent=4)
             print("saving month data")
+        
         if data_type == "score":
             with open(score_data_path, "w") as f:
                 json.dump(data, f, indent=4)
             print("saving Score data")
-    
-    habit_data_file_name=f"habitData-{current_year}.json"
+        
+        if data_type == "to_do_daily":
+            with open(to_do_daily_data_path, "w") as f:
+                json.dump(data, f, indent=4)
+            print("saving to do daily data")
+       
+        if data_type == "to_do_schedule":
+            with open(to_do_schedule_data_path, "w") as f:
+                json.dump(data, f, indent=4)
+            print("saving to-do schedule info")
 
+    habit_data_file_name=f"habitData-{current_year}.json"
     score_data_file_name="scoreData.json"
-    #checks if there is a currently existing file, if not, creates data and saves it, else opens file
+    to_do_daily_data_file_name = "to_do_daily.json"
+    to_do_schedule_data_file_name = "to_do_schedule.json"
+     #checks if there is a currently existing file, if not, creates data and saves it, else opens file
     
     if not data_path.exists():
         Path.mkdir(data_path)
 
     habit_data_path = Path(data_path / habit_data_file_name)
     score_data_path = Path(data_path / score_data_file_name)
+    to_do_daily_data_path = Path(data_path / to_do_daily_data_file_name)
+    to_do_schedule_data_path = Path(data_path / to_do_schedule_data_file_name)
 
     if not habit_data_path.exists():
         months_main = gen_empty_data("months")
@@ -70,6 +108,21 @@ try:
     else:
         with open(score_data_path, "r") as f:
             score_data=json.load(f)
+
+    if not to_do_daily_data_path.exists():
+        to_do_daily_main = gen_empty_data("to_do_daily")
+        save_data(to_do_daily_main, "to_do_daily")
+    else:
+        with open(to_do_daily_data_path, "r") as f:
+            to_do_daily_main = json.load(f)
+        
+                
+    if not to_do_schedule_data_path.exists():
+        to_do_schedule_main = gen_empty_data("to_do_schedule")
+        save_data(to_do_schedule_main, "to_do_schedule")
+    else:
+        with open(to_do_schedule_data_path, "r") as f:
+            to_do_schedule_main = json.load(f)
         
     def print_summary(counts, score):
                 habit_list = list(counts.keys())
@@ -231,6 +284,96 @@ try:
         except ValueError:
             print("please enter a number for the new score value, use format '>score habit points")
 
+    def modify_to_do(args: list, to_do_daily: list, to_do_schedule: dict = None) -> None:
+        current_date = datetime.datetime.now()
+        current_date_string = current_date.strftime("%m-%d-%Y")
+        command = args[0]
+        if len(args)>1:
+            to_do_item = " ".join(args[1:])
+
+        if to_do_daily[0] != current_date_string:
+            to_do_daily[1] = []
+            to_do_daily[0] = current_date_string
+            print("updating daily")
+            for scheduled_item, dates_list in to_do_schedule.items():
+                print(f"scheduled item: {scheduled_item}, date read: {dates_list[0]}" )
+                if current_date_string in dates_list:
+                    modify_to_do(["add", scheduled_item], to_do_daily, scheduled_item)
+                    print(f"logging scheduled item: {scheduled_item}")
+                    del dates_list[:(dates_list.index(current_date_string)+1)]
+
+
+        match command:
+            case "add":
+                to_do_daily[1].append(to_do_item)
+
+            case"remove":
+                try:
+                    to_do_daily[1].remove(to_do_item)
+                except ValueError:
+                    print("to-do not found, use format 'to-do remove item' or 'to-do view' to see what is acutally logged")
+            case "complete":
+                try:
+                    to_do_daily[1][to_do_daily[1].index(to_do_item)] = f"{to_do_item}-completed"
+                except ValueError:
+                    print("to-do not found, use format 'to-do complete item' or 'to-do view' to see what is acutally logged")
+            case "uncomplete":
+                try:
+                    to_do_daily[1][to_do_daily[1].index(f"{to_do_item}-completed")] = f"{to_do_item}".removesuffix("-completed")
+                except ValueError:
+                    print("to-do not found, use format 'to-do uncomplete item' or 'to-do view' to see what is acutally logged")
+            case "view":
+                print("TO-DO:")
+                for item in to_do_daily[1]:
+                    if not item.endswith("-completed"):
+                        print(f"[ ] - {item}")
+                    else:
+                        print("[x] - ", end="")
+                        print_strikethrough(item.removesuffix("-completed"))
+                print()
+            
+            case "schedule":
+                repeat_frequency_days = int(input("how often should it repeat (in days): "))
+
+                start_date = input("when should it start?, use format mm-dd-yyyy or today for the current date: ").lower().strip()
+                if start_date == "today" or start_date == current_date_string:
+                    start_date = current_date_string
+                    modify_to_do(["add", to_do_item], to_do_daily, to_do_schedule)
+
+                end_date = input("when should it end?, use format mm-dd-yyyy: ").lower().strip()
+
+                start_date_list = (start_date.split("-")) #[mm, dd, yyyy]
+                for index, item in enumerate(start_date_list):
+                    start_date_list[index]=int(item)
+
+                end_date_list = (end_date.split("-"))
+                for index, item in enumerate(end_date_list):
+                    end_date_list[index] = int(item)
+
+                end_date_datetimeobj = datetime.date(end_date_list[2], end_date_list[0], end_date_list[1])
+                last_date_appended = datetime.date(start_date_list[2], start_date_list[0], start_date_list[1])
+
+                time_interval = datetime.timedelta(days=repeat_frequency_days) 
+                dates_scheduled = [convert_datestring_dateobject(last_date_appended, "date_object")]
+
+                while last_date_appended <= end_date_datetimeobj and last_date_appended + time_interval <= end_date_datetimeobj:
+                    new_date = last_date_appended + time_interval
+                    dates_scheduled.append(convert_datestring_dateobject(new_date, "date_object"))
+                    last_date_appended=new_date
+
+                to_do_schedule[to_do_item] = dates_scheduled
+
+
+            case "unschedule":
+                if to_do_item in to_do_schedule:
+                    del to_do_schedule[to_do_item]
+
+            case _ :
+                print(command)
+                print("specification not found, use command 'help' for a list of valid commands")
+
+
+
     while True:
         user_input = input(">").lower().split()
         if not user_input:
@@ -256,6 +399,8 @@ try:
             case "save":
                 save_data(months_main, "months")
                 save_data(score_data, "score")
+            case "to-do":
+                modify_to_do(user_args, to_do_daily_main, to_do_schedule_main)
             case _:
                 print("unrecognized command, use help for guidance")
                 continue
@@ -264,4 +409,6 @@ except KeyboardInterrupt:
     subprocess.run("clear")
     save_data(months_main, "months")
     save_data(score_data, "score")
+    save_data(to_do_daily_main, "to_do_daily")
+    save_data(to_do_schedule_main, "to_do_schedule")
     print("program exited successfully")
