@@ -17,8 +17,10 @@
 
  >go to to the [releases page](https://github.com/k01ph1sh/HabitTracker/releases) and download the most recent habit-tracker-linux file, then open the download's location in the terminal and run:
 ```
+$ unzip habit-tracker-linux
+$ cd habit_tracker
 $ chmod u+x habit-tracker-linux
-$ ./habit-tracker-linux
+$ ./
 ```
 > from there you can create a custom executable shortcut or use the below command to open it using ```habit-tracker-linux``` from the terminal at anytime
 ```

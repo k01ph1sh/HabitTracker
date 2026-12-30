@@ -42,7 +42,7 @@ jobs:
           if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
 
       - name: Build directory with PyInstaller
-        run: pyinstaller --onedir habit_tracker.py
+        run: pyinstaller --onedir --console habit_tracker.py
 
       - name: Zip the output directory
         run: |
@@ -50,7 +50,7 @@ jobs:
           7z a ../${{ matrix.artifact_name }} habit_tracker/
 
       - name: Upload build artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.artifact_name }}
           path: ${{ matrix.artifact_name }}
@@ -60,7 +60,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Download all artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: artifacts
           merge-multiple: true
@@ -69,4 +69,3 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           files: artifacts/*
-
