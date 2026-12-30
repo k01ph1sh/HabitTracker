@@ -13,10 +13,16 @@ data_path = Path(Path.home()/"Habit-Tracker")
 try:
     def convert_datestring_dateobject(date_item: list or str, data_type_entered: str) -> str or list:
         if data_type_entered == "date_string":
-            date_item.split("-") # [mm, dd, yyyy]
+            date_item = date_item.split("-") # [mm, dd, yyyy]
             for index, item in enumerate(date_item):
+                if not date_item[index].isdigit():
+                    print("when entering a date please use format mm-dd-yyyy, the only non-number characters should be the dashes")
+                    return "non_digit_error"
                 date_item[index] = int(item)
-            new_dateobject = datetime.date(date_item[2], date_item[0], date_itme[1])
+            if date_item[0] > 12 or date_item[1] > 31 or date_item[0] == 2 and date_item[1] > 28 or date_item[2] < 1000:
+                print("Please enter a valid date, using format mm-dd-yyyy")
+                return "non_date_error"
+            new_dateobject = datetime.date(date_item[2], date_item[0], date_item[1])
             return new_dateobject
 
         if data_type_entered == "date_object":
@@ -289,17 +295,17 @@ try:
         current_date_string = current_date.strftime("%m-%d-%Y")
         command = args[0]
         if len(args)>1:
-            to_do_item = " ".join(args[1:])
+            to_do_item = " ".join(args[1:]).strip()
+        else:
+            to_do_item = ""
 
         if to_do_daily[0] != current_date_string:
             to_do_daily[1] = []
             to_do_daily[0] = current_date_string
             print("updating daily")
             for scheduled_item, dates_list in to_do_schedule.items():
-                print(f"scheduled item: {scheduled_item}, date read: {dates_list[0]}" )
                 if current_date_string in dates_list:
                     modify_to_do(["add", scheduled_item], to_do_daily, scheduled_item)
-                    print(f"logging scheduled item: {scheduled_item}")
                     del dates_list[:(dates_list.index(current_date_string)+1)]
 
 
@@ -323,45 +329,78 @@ try:
                 except ValueError:
                     print("to-do not found, use format 'to-do uncomplete item' or 'to-do view' to see what is acutally logged")
             case "view":
-                print("TO-DO:")
-                for item in to_do_daily[1]:
-                    if not item.endswith("-completed"):
-                        print(f"[ ] - {item}")
-                    else:
-                        print("[x] - ", end="")
-                        print_strikethrough(item.removesuffix("-completed"))
-                print()
+                if not to_do_item or to_do_item != "schedule":   
+                    print("TO-DO:")
+                    for item in to_do_daily[1]:
+                        if not item.endswith("-completed"):
+                            print(f"[ ] - {item}")
+                        else:
+                            print("[x] - ", end="")
+                            print_strikethrough(item.removesuffix("-completed"))
+                    return
+
+                else: 
+                    print("SCHEDULED ITEMS:")
+                    
+                    for  item, date_list in to_do_schedule.items():
+                        if len(date_list) == 1:
+                            print(f"{item}: scheduled on {date_list[0]}")
+                            continue
+                        first_occurence = convert_datestring_dateobject(date_list[0], "date_string")
+                        second_occurence = convert_datestring_dateobject(date_list[1], "date_string")
+                        difference_days = (second_occurence - first_occurence).days
+                        print(f"{item}: scheduled from {date_list[0]} to {date_list[-1]}; repeates every {difference_days} day(s)")
+                    return
+
             
             case "schedule":
-                repeat_frequency_days = int(input("how often should it repeat (in days): "))
+                if not to_do_item:
+                    print("no scheduleable item found, please use format: 'to-do schedule task' or use command 'help' for more options")
+                    return
+                repeat = input("should it repeat? (Y/N): ").upper().strip()
+                if repeat == "Y":
+                    repeat_frequency_days = int(input("how often should it repeat (in days): "))
+                    start_date = input("when should it start?, use format mm-dd-yyyy or today for the current date: ").lower().strip()
+                    if start_date == "today" or start_date == current_date_string:
+                        start_date = current_date_string
+                        modify_to_do(["add", to_do_item], to_do_daily, to_do_schedule)
 
-                start_date = input("when should it start?, use format mm-dd-yyyy or today for the current date: ").lower().strip()
-                if start_date == "today" or start_date == current_date_string:
-                    start_date = current_date_string
-                    modify_to_do(["add", to_do_item], to_do_daily, to_do_schedule)
+                    end_date = input("when should it end?, use format mm-dd-yyyy: ").lower().strip()
 
-                end_date = input("when should it end?, use format mm-dd-yyyy: ").lower().strip()
+                    start_date_list = (start_date.split("-")) #[mm, dd, yyyy]
+                    for index, item in enumerate(start_date_list):
+                        start_date_list[index]=int(item)
 
-                start_date_list = (start_date.split("-")) #[mm, dd, yyyy]
-                for index, item in enumerate(start_date_list):
-                    start_date_list[index]=int(item)
+                    end_date_list = (end_date.split("-"))
+                    for index, item in enumerate(end_date_list):
+                        end_date_list[index] = int(item)
 
-                end_date_list = (end_date.split("-"))
-                for index, item in enumerate(end_date_list):
-                    end_date_list[index] = int(item)
+                    end_date_datetimeobj = datetime.date(end_date_list[2], end_date_list[0], end_date_list[1])
+                    last_date_appended = datetime.date(start_date_list[2], start_date_list[0], start_date_list[1])
 
-                end_date_datetimeobj = datetime.date(end_date_list[2], end_date_list[0], end_date_list[1])
-                last_date_appended = datetime.date(start_date_list[2], start_date_list[0], start_date_list[1])
+                    time_interval = datetime.timedelta(days=repeat_frequency_days) 
+                    dates_scheduled = [convert_datestring_dateobject(last_date_appended, "date_object")] 
 
-                time_interval = datetime.timedelta(days=repeat_frequency_days) 
-                dates_scheduled = [convert_datestring_dateobject(last_date_appended, "date_object")]
+                    while last_date_appended <= end_date_datetimeobj and last_date_appended + time_interval <= end_date_datetimeobj:
+                        new_date = last_date_appended + time_interval
+                        dates_scheduled.append(convert_datestring_dateobject(new_date, "date_object"))
+                        last_date_appended=new_date
 
-                while last_date_appended <= end_date_datetimeobj and last_date_appended + time_interval <= end_date_datetimeobj:
-                    new_date = last_date_appended + time_interval
-                    dates_scheduled.append(convert_datestring_dateobject(new_date, "date_object"))
-                    last_date_appended=new_date
+                    to_do_schedule[to_do_item] = dates_scheduled
+                if repeat == "N":
+                    date = input("please select a day, use format mm-dd-yyyy: ")
 
-                to_do_schedule[to_do_item] = dates_scheduled
+                    #print(convert_datestring_dateobject(date, "date_string"))
+                    #print(type(convert_datestring_dateobject(date, "date_string")) ==  str)
+                    
+                    if type(convert_datestring_dateobject(date, "date_string")) !=  str:
+                        to_do_schedule[to_do_item] = [date]
+                        return
+                    else:
+                        print("error encountered, not running")
+                    return
+                if repeat != "N" and repeat!= "Y":
+                    print("please enter a valid response (Y/N)")
 
 
             case "unschedule":
