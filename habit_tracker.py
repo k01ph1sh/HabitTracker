@@ -154,18 +154,22 @@ try:
                 
     #takes an arguement and logs it on specific day
     def log_habit(args, months):
-        try:
-            if args[1].lower().strip() != "today":
-                months[args[1].upper()][(int(args[2]) - 1)].append(args[0].upper())
+        ##try:
+            if args[-1].lower().strip() != "today":
+                user_month = args[-2].upper()
+                user_day = (int(args[-1])-1)
+                habit = " ".join(args[0:-2]).upper()
+                months[user_month][user_day].append(habit)
             else:
                 time = datetime.datetime.now()
-                day = int(time.strftime("%d"))
+                day = (int(time.strftime("%d")) -1 )
                 month = time.strftime("%b").upper()
-                months[month][(day-1)].append(args[0].upper())
-        except (ValueError, KeyError):
-            print("invalid input, use format <log habit month day>")
-        except IndexError:
-            print("Specifications not found, use format <log habit month day>")
+                habit = " ".join(args[0:-1]).upper()
+                months[month][(day)].append(habit)
+        ##except (ValueError, KeyError):
+            ##print("invalid input, use format <log habit month day>")
+        ##except IndexError:
+            ##print("Specifications not found, use format <log habit month day>")
 
     def sum_habits_year(counts, months, score_data):
                 period_score = 0
@@ -246,16 +250,16 @@ try:
 
     def remove_habit(args, months):
         try:
-            if args[1].lower().strip() != "today":
-                user_month = args[1].upper()
-                day = (int(args[2]) - 1)
-                habit = args[0].upper()
+            if args[-1].lower().strip() != "today":
+                user_month = args[-2].upper()
+                day = (int(args[-1]) - 1)
+                habit = " ".join(args[0:-2]).upper()
                 months[user_month][day].remove(habit)
             else:
                 time = datetime.datetime.now()
                 day = int(time.strftime("%d"))
                 month = time.strftime("%b").upper()
-                habit = args[0].upper()
+                habit = " ".join(args[0:-1]).upper()
                 months[month][(day-1)].remove(habit)                
         except ValueError:
             print("Habit not found")
