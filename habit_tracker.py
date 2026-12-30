@@ -277,12 +277,12 @@ try:
                     print(f"Habit: {habit}, Score: {assigned_score}")
                 return
             if args[0].lower() == "remove":
-                habit_entry: str = args[1].upper()
+                habit_entry: str = " ".join(args[1:]).upper()
                 del score_data[habit_entry]
                 return
             else:
-                habit: str = args[0].upper()
-                new_score: int = int(args[1])
+                habit: str = " ".join(args[0:-1]).upper()
+                new_score: int = int(args[-1])
                 score_data[habit] = new_score
                 return
         except IndexError:
@@ -438,6 +438,8 @@ try:
             case "save":
                 save_data(months_main, "months")
                 save_data(score_data, "score")
+                save_data(to_do_daily_main, "to_do_daily")
+                save_data(to_do_schedule_main, "to_do_schedule")
             case "to-do":
                 modify_to_do(user_args, to_do_daily_main, to_do_schedule_main)
             case _:
