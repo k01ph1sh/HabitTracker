@@ -48,6 +48,7 @@ try:
                 "NOV": [[] for i in range(30)],
                 "DEC": [[] for i in range(31)]
             }
+            print("returning new month data")
             return months_main
         if data_type == "score":
             score_data = {
@@ -94,6 +95,9 @@ try:
     
     if not data_path.exists():
         Path.mkdir(data_path)
+        print("""
+new user detected, use the help menu or revisit the GitHub page if you get lost https://github.com/k01ph1sh/HabitTracker!
+if you discover any bugs please let me know!\n""")
 
     habit_data_path = Path(data_path / habit_data_file_name)
     score_data_path = Path(data_path / score_data_file_name)
@@ -141,20 +145,29 @@ try:
     def print_help():
         print("""
                 INFO:\n
+                FOR MONTHS, USE ONLY FIRST THREE (3) LETTERS, AND FOR DAYS USE ONLY NUMBERS, A VALUE SURROUNDED BY <> MEANS IT IS USER INPUT!\n
+                EXIT THE PROGRAM USING CTR+C, DO NOT CLOSE TERMINAL WINDOW BEFORE THAT IT WILL NOT SAVE YOUR CHANGES\n
                 Possible month values: jan, feb, mar, apr, may, jun, jul, aug, sep, oct, nov, dec.\n
                 COMMANDS:\n
-                view: used to print a specific month; USAGE: view MONTH\n
-                log: used to log a habit on a specific day; USAGE: log habit month day; can substitue month day with "today"\n
-                remove: used to remove a habit from a specific day; USAGE: remove habit month day; can substitute month day with "today" to use the current date\n
+                view: used to print a specific month; USAGE: view <month>\n
+                log: used to log a habit on a specific day; USAGE: log <habit> <month> <day>; can substitue <month> <day> with "today"\n
+                remove: used to remove a habit from a specific day; USAGE: remove <habit> <month> <day>; can substitute <month> <day> with "today" to use the current date\n
                 reset: will wipe all calendar data and quit the program; THERE IS NO WAY TO RECOVER LOST DATA; USAGE: reset\n
+                save: saves all user data mid-program instead of before exiting, periodic use recommended\n
                 sum: will print a summary of the specified period; You can use a month name, 'month' to use the current month,
-                     year to summarize current whole year, or enter the 4 digit year to summarize a previous year; USAGE: sum period\n
+                     year to summarize current whole year, or enter the 4 digit year to summarize a previous year; USAGE: sum <period>\n
                 score: allows you to perform various functions related to the scoring of habits;
-                       USAGE: 'score habit points' to edit the score with a given habit OR 'score view' to print all habits and associated scores.""")
+                       USAGE: 'score <habit> <points>' to edit the score with a given habit OR 'score view' to print all habits and associated scores.\n
+                to-do: allows you to perform various functions related to the to-do part of this app
+                    to-do add/remove <habit>: adds or removes specified habit to today's to-do list
+                    to-do schedule <habit>: allows you to schedule a habit in advance
+                    to-do complete/uncomplete <habit>: used to change the status of different to-do items
+                    to-do view: view today's to-do items
+                    to-do view schedule: to view all future scheduled items""")
                 
     #takes an arguement and logs it on specific day
     def log_habit(args, months):
-        ##try:
+        try:
             if args[-1].lower().strip() != "today":
                 user_month = args[-2].upper()
                 user_day = (int(args[-1])-1)
@@ -166,10 +179,10 @@ try:
                 month = time.strftime("%b").upper()
                 habit = " ".join(args[0:-1]).upper()
                 months[month][(day)].append(habit)
-        ##except (ValueError, KeyError):
-            ##print("invalid input, use format <log habit month day>")
-        ##except IndexError:
-            ##print("Specifications not found, use format <log habit month day>")
+        except (ValueError, KeyError):
+            print("specifications not found, use format log <habit> <month> <day>")
+        except IndexError:
+            print("Specifications not found, use format log <habit> <month> <day>")
 
     def sum_habits_year(counts, months, score_data):
                 period_score = 0
@@ -270,9 +283,16 @@ try:
         failsafe=input('Are you sure? proceeding will wipe all habit related data and give you a blank calendar. type "RESET" to proceed\n')
         if failsafe.strip() =="RESET":
             months_main = gen_empty_data("months")
-            save_data(months_main)
+            save_data(months_main, "months")
+
             score_data=gen_empty_data("score")
-            save_data("score")
+            save_data(score_data, "score")
+
+            to_do_daily = gen_empty_data("to_do_daily")
+            save_data(to_do_daily, "to_do_daily")
+
+            to_do_schedule = gen_empty_data("to_do_schedule")
+            save_data(to_do_schedule, "to_do_schedule")
     
     def modify_score_data(args: list, score_data: dict) -> None:
         try:
@@ -290,9 +310,9 @@ try:
                 score_data[habit] = new_score
                 return
         except IndexError:
-            print("specifications not found, use format '>score habit points'")
+            print("specifications not found, use format 'score <habit> <points>'")
         except ValueError:
-            print("please enter a number for the new score value, use format '>score habit points")
+            print("please enter a number for the new score value, use format 'score <habit> <points>")
 
     def modify_to_do(args: list, to_do_daily: list, to_do_schedule: dict = None) -> None:
         current_date = datetime.datetime.now()
@@ -304,7 +324,12 @@ try:
             to_do_item = ""
 
         if to_do_daily[0] != current_date_string:
-            to_do_daily[1] = []
+            sticky_to_do_items = []
+            for item in to_do_daily[1]:
+                if not item.endswith("-completed") and item not in to_do_schedule.keys():
+                    sticky_to_do_items.append(item)
+
+            to_do_daily[1] = sticky_to_do_items
             to_do_daily[0] = current_date_string
             print("updating daily")
             for scheduled_item, dates_list in to_do_schedule.items():
@@ -318,20 +343,22 @@ try:
                 to_do_daily[1].append(to_do_item)
 
             case"remove":
-                try:
-                    to_do_daily[1].remove(to_do_item)
-                except ValueError:
+                if to_do_item not in to_do_daily[1]:
                     print("to-do not found, use format 'to-do remove item' or 'to-do view' to see what is acutally logged")
+                    return
+                to_do_daily[1].remove(to_do_item)
+
             case "complete":
-                try:
-                    to_do_daily[1][to_do_daily[1].index(to_do_item)] = f"{to_do_item}-completed"
-                except ValueError:
+                if to_do_item not in to_do_daily[1]:
                     print("to-do not found, use format 'to-do complete item' or 'to-do view' to see what is acutally logged")
+                    return                
+                to_do_daily[1][to_do_daily[1].index(to_do_item)] = f"{to_do_item}-completed"
+
             case "uncomplete":
-                try:
-                    to_do_daily[1][to_do_daily[1].index(f"{to_do_item}-completed")] = f"{to_do_item}".removesuffix("-completed")
-                except ValueError:
+                if f"{to_do_item}-completed" not in to_do_daily[1]:
                     print("to-do not found, use format 'to-do uncomplete item' or 'to-do view' to see what is acutally logged")
+                    return
+                to_do_daily[1][to_do_daily[1].index(f"{to_do_item}-completed")] = f"{to_do_item}".removesuffix("-completed")
             case "view":
                 if not to_do_item or to_do_item != "schedule":   
                     print("TO-DO:")

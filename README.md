@@ -40,9 +40,9 @@ $ ./habit_tracker
 > from there you can create a custom executable shortcut or use the below command to open it using ```habit-tracker-linux``` from the terminal at anytime
 
 ### Usage
-> Within the app, you will be provided with a tutorial if it detects that you are a new user, however if you need help after that you can use the commands ```tutorial``` or ```help``` to recieve more info at anytime. If you still need assistance, please email me to let me know what could be improved at waldronryan88@gmail.com, and reference the table below:
+> Within the app, you will be provided with a quick message letting you know to you the help menu or come back here if it detects that you are a new user, however if you need help after that you can use the command ```help``` to recieve more info at anytime. If you still need assistance, please email me to let me know what could be improved at waldronryan88@gmail.com, and reference the table below:
 
-Table preface: all month options use only the first three letters of each month, and there are certain syntax shortcuts outlined in the application's help menu that are unlisted here.
+**Table preface**: all month options use only the first three letters of each month, and there are certain syntax shortcuts outlined in the application's help menu that are unlisted here.
 
 
 | command | format| usage | example|
